@@ -124,6 +124,9 @@ ENC_NONCE			:= 1234567890abcdef12345678
 
 # Build flag to treat usage of deprecated platform and framework APIs as error.
 ERROR_DEPRECATED		:= 0
+# By default BL33 encryption disabled
+ENCRYPT_BL33			:= 0
+
 
 # Fault injection support
 FAULT_INJECTION_SUPPORT		:= 0

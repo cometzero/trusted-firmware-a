@@ -658,6 +658,7 @@ $(eval $(call assert_booleans,\
 	USE_SPINLOCK_CAS \
 	ENCRYPT_BL31 \
 	ENCRYPT_BL32 \
+	ENCRYPT_BL33 \
 	ERRATA_SPECULATIVE_AT \
 	ERRATA_SME_POWER_DOWN \
 	RAS_TRAP_NS_ERR_REC_ACCESS \
@@ -823,6 +824,7 @@ $(eval $(call add_defines,\
 	FAULT_INJECTION_SUPPORT \
 	GICV2_G0_FOR_EL3 \
 	HANDLE_EA_EL3_FIRST_NS \
+	ENCRYPT_BL33 \
 	HW_ASSISTED_COHERENCY \
 	LOG_LEVEL \
 	MEASURED_BOOT \
@@ -1086,7 +1088,11 @@ $(eval $(call TOOL_ADD_IMG,bl33,--nt-fw))
 endif #(NEED_BL33)
 
 ifeq (${NEED_BL2U},yes)
+ifneq (${DECRYPTION_SUPPORT},none)
+$(eval $(call TOOL_ADD_IMG,bl33,--nt-fw,,$(ENCRYPT_BL33)))
+else
 $(if ${BL2U}, $(eval $(call TOOL_ADD_IMG,bl2u,--ap-fwu-cfg,FWU_)),\
+endif #(DECRYPTION_SUPPORT)
 	$(eval $(call MAKE_BL,bl2u,ap-fwu-cfg,FWU_)))
 endif #(NEED_BL2U)
 
