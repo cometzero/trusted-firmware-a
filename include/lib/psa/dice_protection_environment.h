@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024, Arm Limited. All rights reserved.
+ * Copyright (c) 2024-2026, Arm Limited. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  *
@@ -18,6 +18,32 @@
 #define DICE_AUTHORITY_DESCRIPTOR_MAX_SIZE	64
 #define DICE_CONFIG_DESCRIPTOR_MAX_SIZE		64
 #define DICE_CODE_DESCRIPTOR_MAX_SIZE		32
+#define DICE_CERT_CHAIN_SIZE			5600
+
+/* As per RFC8392 */
+#define DPE_CERT_LABEL_ISSUER			(1)
+#define DPE_CERT_LABEL_SUBJECT			(2)
+
+/* As per Open Profile for DICE specification */
+#define DPE_CERT_LABEL_RANGE_BASE		(-4670545)
+#define DPE_CERT_LABEL_CODE_HASH		(DPE_CERT_LABEL_RANGE_BASE - 0)
+#define DPE_CERT_LABEL_CODE_DESCRIPTOR		(DPE_CERT_LABEL_RANGE_BASE - 1)
+#define DPE_CERT_LABEL_CONFIGURATION_HASH	(DPE_CERT_LABEL_RANGE_BASE - 2)
+#define DPE_CERT_LABEL_CONFIGURATION_DESCRIPTOR	(DPE_CERT_LABEL_RANGE_BASE - 3)
+#define DPE_CERT_LABEL_AUTHORITY_HASH		(DPE_CERT_LABEL_RANGE_BASE - 4)
+#define DPE_CERT_LABEL_AUTHORITY_DESCRIPTOR	(DPE_CERT_LABEL_RANGE_BASE - 5)
+#define DPE_CERT_LABEL_MODE			(DPE_CERT_LABEL_RANGE_BASE - 6)
+#define DPE_CERT_LABEL_SUBJECT_PUBLIC_KEY	(DPE_CERT_LABEL_RANGE_BASE - 7)
+#define DPE_CERT_LABEL_KEY_USAGE		(DPE_CERT_LABEL_RANGE_BASE - 8)
+
+/* Below labels are custom and not specified in DICE profile */
+#define DPE_CERT_LABEL_SW_COMPONENTS		(DPE_CERT_LABEL_RANGE_BASE - 9)
+#define DPE_CERT_LABEL_EXTERNAL_LABEL		(DPE_CERT_LABEL_RANGE_BASE - 10)
+#define DPE_CERT_LABEL_CDI_EXPORT		(DPE_CERT_LABEL_RANGE_BASE - 11)
+#define DPE_LABEL_CDI_ATTEST			(1)
+#define DPE_LABEL_CDI_SEAL			(2)
+#define DPE_LABEL_CERT_CHAIN			(3)
+#define DPE_LABEL_CERT				(4)
 
 typedef int32_t dpe_error_t;
 
@@ -96,5 +122,40 @@ dpe_error_t dpe_derive_context(int      context_handle,
 			       uint8_t *exported_cdi_buf,
 			       size_t   exported_cdi_buf_size,
 			       size_t  *exported_cdi_actual_size);
+
+/**
+ * \brief Returns the certificate chain generated for a given DPE context. The
+ *        order, format, and encoding of the certificate chain are specified by
+ *        a DPE profile.
+ *
+ * \param[in]  context_handle                  Input context handle for the DPE
+ *                                             context.
+ * \param[in]  retain_context                  Flag to indicate whether to
+ *                                             retain the context.
+ * \param[in]  clear_from_context              Flag to indicate whether DPE must
+ *                                             clear the certificate chain from
+ *                                             the context so subsequent calls
+ *                                             on a given context, or contexts
+ *                                             derived from it do not include
+ *                                             the certificates returned by this
+ *                                             command.
+ *                                             retain the context.
+ * \param[out] certificate_chain_buf           Buffer to write the certificate
+ *                                             chain output.
+ * \param[in]  certificate_chain_buf_size      Size of the certificate chain
+ *                                             buffer.
+ * \param[out] certificate_chain_actual_size   Size of the certificate chain
+ *                                             output written to the buffer.
+ * \param[out] new_context_handle              New handle for the DPE context.
+ *
+ * \return Returns error code of type dpe_error_t
+ */
+dpe_error_t dpe_get_certificate_chain(int context_handle,
+				      bool retain_context,
+				      bool clear_from_context,
+				      uint8_t *certificate_chain_buf,
+				      size_t certificate_chain_buf_size,
+				      size_t *certificate_chain_actual_size,
+				      int *new_context_handle);
 
 #endif /* DICE_PROTECTION_ENVIRONMENT_H */

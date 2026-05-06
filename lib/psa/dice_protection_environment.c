@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2024-2025, Arm Limited. All rights reserved.
+ * Copyright (c) 2024-2026, Arm Limited. All rights reserved.
  *
  * SPDX-License-Identifier: BSD-3-Clause
  *
@@ -32,6 +32,7 @@ enum dpe_command_id_t {
 	DPE_DERIVE_SEALING_PUBLIC_KEY = 13,
 	DPE_ROTATE_CONTEXT_HANDLE = 14,
 	DPE_DESTROY_CONTEXT = 15,
+	DPE_GET_CERTIFICATE_CHAIN = 16,
 };
 
 enum dice_input_labels_t {
@@ -70,6 +71,17 @@ enum dpe_derive_context_output_labels_t {
 	DPE_DERIVE_CONTEXT_EXPORTED_CDI = 5,
 };
 
+enum dpe_get_certificate_chain_input_labels_t {
+	DPE_GET_CERTIFICATE_CHAIN_CONTEXT_HANDLE = 1,
+	DPE_GET_CERTIFICATE_CHAIN_RETAIN_CONTEXT = 2,
+	DPE_GET_CERTIFICATE_CHAIN_CLEAR_FROM_CONTEXT = 3,
+};
+
+enum dpe_get_certificate_chain_output_labels_t {
+	DPE_GET_CERTIFICATE_CHAIN_CERTIFICATE_CHAIN = 1,
+	DPE_GET_CERTIFICATE_CHAIN_NEW_CONTEXT_HANDLE = 2,
+};
+
 struct derive_context_input_t {
 	int context_handle;
 	uint32_t cert_id;
@@ -90,6 +102,18 @@ struct derive_context_output_t {
 	size_t new_certificate_size;
 	const uint8_t *exported_cdi;
 	size_t exported_cdi_size;
+};
+
+struct get_certificate_chain_input_t {
+	int context_handle;
+	bool retain_context;
+	bool clear_from_context;
+};
+
+struct get_certificate_chain_output_t {
+	const uint8_t *certificate_chain;
+	size_t certificate_chain_size;
+	int new_context_handle;
 };
 
 static void encode_dice_inputs(QCBOREncodeContext *encode_ctx,
@@ -196,7 +220,7 @@ static QCBORError decode_derive_context_response(UsefulBufC encoded_buf,
 {
 	QCBORDecodeContext decode_ctx;
 	UsefulBufC out;
-	int64_t response_dpe_err = 0;
+	int64_t response_dpe_err = DPE_INTERNAL_ERROR;
 
 	QCBORDecode_Init(&decode_ctx, encoded_buf, QCBOR_DECODE_MODE_NORMAL);
 
@@ -237,6 +261,78 @@ static QCBORError decode_derive_context_response(UsefulBufC encoded_buf,
 						&out);
 		args->exported_cdi = out.ptr;
 		args->exported_cdi_size = out.len;
+
+		QCBORDecode_ExitMap(&decode_ctx);
+	}
+
+	QCBORDecode_ExitArray(&decode_ctx);
+
+	return QCBORDecode_Finish(&decode_ctx);
+}
+
+static QCBORError encode_get_certificate_chain(const struct get_certificate_chain_input_t *args,
+					       UsefulBuf buf,
+					       UsefulBufC *encoded_buf)
+{
+	QCBOREncodeContext encode_ctx;
+
+	QCBOREncode_Init(&encode_ctx, buf);
+
+	QCBOREncode_OpenArray(&encode_ctx);
+	QCBOREncode_AddUInt64(&encode_ctx, DPE_GET_CERTIFICATE_CHAIN);
+
+	/* Encode GetCertificateChain command */
+	QCBOREncode_OpenMap(&encode_ctx);
+	QCBOREncode_AddBytesToMapN(&encode_ctx,
+				   DPE_GET_CERTIFICATE_CHAIN_CONTEXT_HANDLE,
+				   (UsefulBufC){ &args->context_handle,
+						 sizeof(args->context_handle) });
+	QCBOREncode_AddBoolToMapN(&encode_ctx,
+				  DPE_GET_CERTIFICATE_CHAIN_RETAIN_CONTEXT,
+				  args->retain_context);
+	QCBOREncode_AddBoolToMapN(&encode_ctx,
+				  DPE_GET_CERTIFICATE_CHAIN_CLEAR_FROM_CONTEXT,
+				  args->clear_from_context);
+	QCBOREncode_CloseMap(&encode_ctx);
+
+	QCBOREncode_CloseArray(&encode_ctx);
+
+	return QCBOREncode_Finish(&encode_ctx, encoded_buf);
+}
+
+static QCBORError decode_get_certificate_chain_response(UsefulBufC encoded_buf,
+							struct get_certificate_chain_output_t *args,
+							dpe_error_t *dpe_err)
+{
+	QCBORDecodeContext decode_ctx;
+	UsefulBufC out;
+	int64_t response_dpe_err = DPE_INTERNAL_ERROR;
+
+	QCBORDecode_Init(&decode_ctx, encoded_buf, QCBOR_DECODE_MODE_NORMAL);
+
+	QCBORDecode_EnterArray(&decode_ctx, NULL);
+
+	/* Get the error code from the response */
+	QCBORDecode_GetInt64(&decode_ctx, &response_dpe_err);
+	*dpe_err = (dpe_error_t)response_dpe_err;
+
+	/* Decode GetCertificateChain response if successful */
+	if (*dpe_err == DPE_NO_ERROR) {
+		QCBORDecode_EnterMap(&decode_ctx, NULL);
+
+		QCBORDecode_GetByteStringInMapN(&decode_ctx,
+						DPE_GET_CERTIFICATE_CHAIN_CERTIFICATE_CHAIN,
+						&out);
+		args->certificate_chain = out.ptr;
+		args->certificate_chain_size = out.len;
+
+		QCBORDecode_GetByteStringInMapN(&decode_ctx,
+						DPE_GET_CERTIFICATE_CHAIN_NEW_CONTEXT_HANDLE,
+						&out);
+		if (out.len != sizeof(args->new_context_handle)) {
+			return QCBORDecode_Finish(&decode_ctx);
+		}
+		memcpy(&args->new_context_handle, out.ptr, out.len);
 
 		QCBORDecode_ExitMap(&decode_ctx);
 	}
@@ -364,6 +460,73 @@ dpe_error_t dpe_derive_context(int context_handle,
 		memcpy(exported_cdi_buf, out_args.exported_cdi,
 			out_args.exported_cdi_size);
 		*exported_cdi_actual_size = out_args.exported_cdi_size;
+	}
+
+	return DPE_NO_ERROR;
+}
+
+static uint8_t dpe_get_certificate_chain_cmd_buf[DICE_CERT_CHAIN_SIZE];
+
+dpe_error_t dpe_get_certificate_chain(int context_handle,
+				      bool retain_context,
+				      bool clear_from_context,
+				      uint8_t *certificate_chain_buf,
+				      size_t certificate_chain_buf_size,
+				      size_t *certificate_chain_actual_size,
+				      int *new_context_handle)
+{
+	int32_t service_err;
+	dpe_error_t dpe_err;
+	QCBORError qcbor_err;
+	UsefulBufC encoded_buf;
+	UsefulBuf cmd_buf = {
+		dpe_get_certificate_chain_cmd_buf,
+		sizeof(dpe_get_certificate_chain_cmd_buf)
+	};
+
+	const struct get_certificate_chain_input_t in_args = {
+		context_handle,
+		retain_context,
+		clear_from_context
+	};
+	struct get_certificate_chain_output_t out_args;
+
+	/* Validate the output params. Input params are validated by DPE service */
+	if ((retain_context && new_context_handle == NULL) ||
+		(certificate_chain_buf == NULL || certificate_chain_actual_size == NULL)) {
+		return DPE_INVALID_ARGUMENT;
+	}
+
+	qcbor_err = encode_get_certificate_chain(&in_args, cmd_buf, &encoded_buf);
+	if (qcbor_err != QCBOR_SUCCESS) {
+		return DPE_INTERNAL_ERROR;
+	}
+
+	service_err = dpe_client_call(encoded_buf.ptr, encoded_buf.len,
+				      cmd_buf.ptr, &cmd_buf.len);
+	if (service_err != 0) {
+		return DPE_INTERNAL_ERROR;
+	}
+
+	qcbor_err = decode_get_certificate_chain_response(UsefulBuf_Const(cmd_buf),
+							  &out_args,
+							  &dpe_err);
+	if (qcbor_err != QCBOR_SUCCESS) {
+		return DPE_INTERNAL_ERROR;
+	} else if (dpe_err != DPE_NO_ERROR) {
+		return dpe_err;
+	}
+
+	/* Copy returned values into caller's memory */
+	if (out_args.certificate_chain_size > certificate_chain_buf_size) {
+		return DPE_INVALID_ARGUMENT;
+	}
+	memcpy(certificate_chain_buf, out_args.certificate_chain,
+	       out_args.certificate_chain_size);
+	*certificate_chain_actual_size = out_args.certificate_chain_size;
+
+	if (retain_context) {
+		*new_context_handle = out_args.new_context_handle;
 	}
 
 	return DPE_NO_ERROR;
