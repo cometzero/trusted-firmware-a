@@ -15,6 +15,8 @@
 
 #define DPE_INVALID_ID	UINT32_MAX
 
+#define DEFAULT_HANDLE	0xFFFF0000
+
 struct dpe_metadata {
 	unsigned int id;
 	uint32_t cert_id;

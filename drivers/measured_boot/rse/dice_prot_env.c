@@ -124,7 +124,11 @@ int dpe_measure_and_record(struct dpe_metadata *metadata,
 				 NULL, 0, NULL,  /* new_certificate_* */
 				 NULL, 0, NULL); /* exported_cdi_* */
 	if (ret == DPE_NO_ERROR) {
-		current_context_handle = new_parent_context_handle;
+		if (metadata->retain_parent_context) {
+			current_context_handle = new_parent_context_handle;
+		} else {
+			current_context_handle = new_context_handle;
+		}
 		if (metadata->allow_new_context_to_derive == true) {
 			/* Share new_context_handle with child component:
 			 * e.g: BL2, BL33.
