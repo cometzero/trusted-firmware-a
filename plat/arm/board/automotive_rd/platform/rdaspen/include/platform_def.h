@@ -148,6 +148,8 @@
 
 #if PFDI_SUPPORT
 #define PLAT_PFDI_ENTRIES			U(4)
+/* Allow up to one second for the SCMI CPU_OFF handshake during OoR. */
+#define PFDI_CPU_OFF_RETRY			U(100000)
 #else
 #define PLAT_PFDI_ENTRIES			U(0)
 #endif /* PFDI_SUPPORT */
@@ -167,7 +169,7 @@
 #elif defined(IMAGE_BL31)
 #define PLAT_ARM_MMAP_ENTRIES			((U(9)) + PLAT_PFDI_ENTRIES)
 #endif
-#define MAX_XLAT_TABLES				(U(10))
+#define MAX_XLAT_TABLES				(U(10) + PLAT_PFDI_ENTRIES)
 
 /*
  * Map peripherals till GIC regions and devices in Rest of System

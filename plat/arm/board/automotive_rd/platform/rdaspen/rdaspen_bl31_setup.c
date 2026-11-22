@@ -10,6 +10,7 @@
 #include <drivers/arm/css/scmi.h>
 #include <drivers/arm/dsu.h>
 #include <lib/psci/psci.h>
+#include <drivers/generic_delay_timer.h>
 #include <plat/arm/common/plat_arm.h>
 #include <plat/common/platform.h>
 #include <services/pfdi.h>
@@ -18,6 +19,7 @@
 
 #if PFDI_SUPPORT
 void rdaspen_pfdi_setup(void);
+void rdaspen_scmi_pfdi_setup(void);
 #endif
 
 static scmi_channel_plat_info_t plat_rd_scmi_info[] = {
@@ -43,7 +45,13 @@ void pfdi_enable(void)
 	int psci_rc;
 	pfdi_status_t rc;
 
+	uint64_t failed_test;
+
 	cpu_num = plat_my_core_pos();
+	/* Subsequent PSCI CPU_ON requests must enter the caller's context. */
+	if (pfdi_func_desc.result(cpu_num, &failed_test) != PFDI_RET_NOT_RUN) {
+		return;
+	}
 	rc = pfdi_pe_oor_test_run();
 	if (rc != 0) {
 		ERROR("PFDI: OoR tests on core %d failed.\n", cpu_num);
@@ -101,9 +109,18 @@ const dsu_driver_data_t plat_dsu_data = {
 
 void bl31_platform_setup(void)
 {
+	/* Each CFG2 GIC-720AE redistributor region advertises Last. */
+	static uintptr_t gicr_frames[PLATFORM_CORE_COUNT + 1U];
+
+	for (unsigned int i = 0; i < PLATFORM_CORE_COUNT; i++) {
+		gicr_frames[i] = PLAT_ARM_GICR_BASE + (i * SZ_256K);
+	}
+	gic_set_gicr_frames(gicr_frames);
 	arm_bl31_platform_setup();
+	generic_delay_timer_init();
 #if PFDI_SUPPORT
 	rdaspen_pfdi_setup();
+	rdaspen_scmi_pfdi_setup();
 #endif
 	rdaspen_ras_init_per_cpu();
 }

@@ -70,7 +70,10 @@ ERRATA_A720_AE_3456103			:=	1
 ERRATA_A720_AE_3699562			:=	1
 
 include ${RSE_COMMS_BOOT_MK}
+BL31_SOURCES	+=	drivers/delay_timer/generic_delay_timer.c
 ifeq (${PFDI_SUPPORT}, 1)
+PLAT_INCLUDES	+=	-Idrivers/arm/css/scmi
+BL31_SOURCES	+=	${RDASPEN_BASE}/rdaspen_scmi_pfdi.c
 # Override PFDI_SOURCE to provide a real platform self-test implementation.
 PFDI_SOURCE	?=	${RDASPEN_BASE}/cpu_self_test.c
 BL31_SOURCES	+=	${RDASPEN_BASE}/rdaspen_sbist.c \
