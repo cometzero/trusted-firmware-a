@@ -394,7 +394,12 @@ enum mhu_error_t mhu_receive_data(uint8_t *receive_buffer, size_t *size)
 {
 	enum mhu_error_t mhu_err;
 	enum mhu_v3_x_error_t mhu_v3_err;
-	uint32_t msg_len;
+	/* Only one reply can occupy the receiver at a time. Save its offset
+	 * when a continuation frame is not ready at the end of the poll.
+	 */
+	static uint32_t msg_len;
+	static size_t received;
+	static uint8_t *pending_buffer;
 	uint8_t num_channels;
 	uint8_t chan;
 	uint32_t *buffer;
@@ -422,21 +427,22 @@ enum mhu_error_t mhu_receive_data(uint8_t *receive_buffer, size_t *size)
 		return mhu_err;
 	}
 
-	/* The first word is the length of the actual message. */
-	mhu_v3_err = mhu_v3_x_doorbell_read(dev, chan, &msg_len);
-	if (mhu_v3_err != MHU_V_3_X_ERR_NONE) {
-		return error_mapping_to_mhu_error_t(mhu_v3_err);
+	if (pending_buffer == NULL) {
+		/* Only the first frame carries a length word. */
+		mhu_v3_err = mhu_v3_x_doorbell_read(dev, chan++, &msg_len);
+		if (mhu_v3_err != MHU_V_3_X_ERR_NONE) {
+			return error_mapping_to_mhu_error_t(mhu_v3_err);
+		}
+		received = 0;
+	} else if (receive_buffer != pending_buffer) {
+		return MHU_ERR_INVALID_ARG;
 	}
-	chan++;
-
 	if (*size < msg_len) {
-		/* Message buffer too small */
 		*size = msg_len;
 		return MHU_ERR_BUFFER_TOO_SMALL;
 	}
-
-	buffer = (uint32_t *)receive_buffer;
-	bytes_left = msg_len;
+	buffer = (uint32_t *)(receive_buffer + received);
+	bytes_left = msg_len - received;
 	while (bytes_left > 0) {
 		if (bytes_left >= 4) {
 			mhu_v3_err = mhu_v3_x_doorbell_read(dev, chan, buffer++);
@@ -458,6 +464,10 @@ enum mhu_error_t mhu_receive_data(uint8_t *receive_buffer, size_t *size)
 			/* Busy wait for next transfer */
 			mhu_err = clear_and_wait_for_signal(
 				dev, MHU_NOTIFY_VALUE);
+			if (mhu_err == MHU_ERR_INCOMPLETE) {
+				pending_buffer = receive_buffer;
+				received = msg_len - bytes_left;
+			}
 			if (mhu_err != MHU_ERR_NONE) {
 				return mhu_err;
 			}
@@ -474,6 +484,7 @@ enum mhu_error_t mhu_receive_data(uint8_t *receive_buffer, size_t *size)
 	}
 
 	*size = msg_len;
+	pending_buffer = NULL;
 
 	return MHU_ERR_NONE;
 }
