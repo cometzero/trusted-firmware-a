@@ -166,6 +166,9 @@ ifeq (${MEASURED_BOOT},1)
 	MEASURED_BOOT_SOURCES	+= lib/psa/measured_boot.c
 	RDASPEN_ENABLE_RSE_COMMS_BL2	:= 1
 	BL2_SOURCES		+= ${MEASURED_BOOT_SOURCES}
+ifeq (${CSS_SYSTEM_GRACEFUL_RESET},1)
+	BL2_SOURCES		+= drivers/arm/css/sds/sds.c
+endif
 	PLAT_BL_COMMON_SOURCES	+= ${RDASPEN_BASE}/rdaspen_measured_boot.c
 endif
 
