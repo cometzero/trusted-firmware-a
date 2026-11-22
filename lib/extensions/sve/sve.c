@@ -24,8 +24,14 @@ CASSERT((SVE_VECTOR_LEN % 128) == 0, assert_sve_vl_granule);
 
 void sve_init_el3(void)
 {
-	/* Restrict maximum SVE vector length (SVE_VECTOR_LEN+1) * 128. */
+	u_register_t cptr = read_cptr_el3();
+
+	/* ZCR_EL3 access is subject to the FP and SVE traps at EL3. */
+	write_cptr_el3((cptr | CPTR_EZ_BIT) & ~TFP_BIT);
+	isb();
 	write_zcr_el3(ZCR_EL3_LEN_MASK & CONVERT_SVE_LENGTH(SVE_VECTOR_LEN));
+	write_cptr_el3(cptr);
+	isb();
 }
 
 void sve_enable_per_world(per_world_context_t *per_world_ctx)
