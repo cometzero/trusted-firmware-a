@@ -149,6 +149,7 @@ $(eval $(call add_define,PLATFORM_CORE_COUNT))
 endif
 
 include plat/arm/common/arm_common.mk
+CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF = ${CSS_SYSTEM_GRACEFUL_RESET}
 include plat/arm/css/common/css_common.mk
 include plat/arm/board/common/board_common.mk
 

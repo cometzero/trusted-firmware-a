@@ -12,6 +12,7 @@
 #include <lib/psci/psci.h>
 #include <drivers/generic_delay_timer.h>
 #include <plat/arm/common/plat_arm.h>
+#include <plat/arm/css/common/css_pm.h>
 #include <plat/common/platform.h>
 #include <services/pfdi.h>
 
@@ -124,6 +125,16 @@ void bl31_platform_setup(void)
 #endif
 	rdaspen_ras_init_per_cpu();
 }
+
+#if CSS_SYSTEM_GRACEFUL_RESET
+void bl31_plat_runtime_setup(void)
+{
+	/* The CSS late CPU_ON hook configures this SGI on each secondary. */
+	css_setup_cpu_pwr_down_intr();
+	ehf_register_priority_handler(PLAT_REBOOT_PRI, css_reboot_interrupt_handler);
+	arm_bl31_plat_runtime_setup();
+}
+#endif
 
 #if defined(SPD_spmd) && (SPMC_AT_EL3 == 0)
 /*

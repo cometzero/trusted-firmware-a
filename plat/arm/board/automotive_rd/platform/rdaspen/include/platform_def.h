@@ -10,6 +10,11 @@
 #include <lib/utils_def.h>
 #include <lib/xlat_tables/xlat_tables_defs.h>
 
+#if CSS_SYSTEM_GRACEFUL_RESET
+#define PLAT_REBOOT_PRI				GIC_HIGHEST_SEC_PRIORITY
+#define PLAT_EHF_DESC				EHF_PRI_DESC(PLAT_PRI_BITS, PLAT_REBOOT_PRI)
+#endif
+
 #define ARM_RDASPEN_SOC_NAME			"Arm Zena CSS"
 
 #define PLAT_ARM_SHARED_RAM_SIZE		UL(0x2000)

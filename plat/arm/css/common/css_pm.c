@@ -429,6 +429,15 @@ void css_setup_cpu_pwr_down_intr(void)
 int css_reboot_interrupt_handler(uint32_t intr_raw, uint32_t flags,
 		void *handle, void *cookie)
 {
+#if CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF
+	assert(intr_raw == CSS_CPU_PWR_DOWN_REQ_INTR);
+
+	plat_ic_end_of_interrupt(CSS_CPU_PWR_DOWN_REQ_INTR);
+	/* Publish AFF_STATE_OFF through PSCI before entering terminal WFI. */
+	(void)psci_cpu_off();
+	ERROR("Failed to power down CPU for system reset\n");
+	panic();
+#else
 	unsigned int core_pos = plat_my_core_pos();
 
 	assert(intr_raw == CSS_CPU_PWR_DOWN_REQ_INTR);
@@ -447,6 +456,7 @@ int css_reboot_interrupt_handler(uint32_t intr_raw, uint32_t flags,
 
 	psci_pwrdown_cpu_end_terminal();
 	return 0;
+#endif
 }
 
 /*******************************************************************************

@@ -96,6 +96,11 @@ $(eval $(call add_define,CSS_NON_SECURE_UART))
 CSS_SYSTEM_GRACEFUL_RESET	:= 0
 $(eval $(call add_define,CSS_SYSTEM_GRACEFUL_RESET))
 
+# Wait for secondary PSCI CPU_OFF acknowledgments before clearing the mailbox.
+CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF ?= 0
+$(call assert_boolean,CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF)
+$(eval $(call add_define,CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF))
+
 # Process CSS_ERRATA_SME_POWER_DOWN flag
 # This build option should be used when a core that cannot power down without
 # first disconnecting its CME unit is in use

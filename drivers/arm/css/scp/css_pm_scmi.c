@@ -15,6 +15,7 @@
 
 #include <arch_helpers.h>
 #include <common/debug.h>
+#include <drivers/arm/gic.h>
 #include <drivers/arm/css/css_scp.h>
 #include <drivers/arm/css/scmi.h>
 #include <lib/mmio.h>
@@ -303,23 +304,35 @@ static void css_raise_pwr_down_interrupt(u_register_t mpidr)
 
 void css_scp_system_off(int state)
 {
+	unsigned int core_pos = plat_my_core_pos();
 	int ret;
 
-	/*
-	 * Before issuing the system power down command, set the trusted mailbox
-	 * to 0. This will ensure that in the case of a warm/cold reset, the
-	 * primary CPU executes from the cold boot sequence.
-	 */
+#if !CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF
 	mmio_write_64(PLAT_ARM_TRUSTED_MAILBOX_BASE, 0U);
+#endif
 
-	unsigned int core_pos = plat_my_core_pos();
-	/*
-	 * Send powerdown request to online secondary core(s)
-	 */
-	ret = psci_stop_other_cores(core_pos, 0, css_raise_pwr_down_interrupt);
+	/* CPU_OFF acknowledgments serialize on the SCP channel. */
+	ret = psci_stop_other_cores(core_pos, CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF ? 100U : 0U,
+				    css_raise_pwr_down_interrupt);
 	if (ret != PSCI_E_SUCCESS) {
 		ERROR("Failed to powerdown secondary core(s)\n");
+#if CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF
+		panic();
+#endif
 	}
+
+#if CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF
+	/* A cold system reset does not establish a static primary OFF policy. */
+	if (state != SCMI_SYS_PWR_COLD_RESET) {
+		psci_pwrdown_cpu_start((unsigned int)PLAT_MAX_PWR_LVL);
+	}
+#if USE_GIC_DRIVER
+	gic_cpuif_disable(core_pos);
+	gic_pcpu_off(core_pos);
+#endif
+	/* An idle secondary may use the warm entrypoint up to its CPU_OFF. */
+	mmio_write_64(PLAT_ARM_TRUSTED_MAILBOX_BASE, 0U);
+#endif
 
 	/*
 	 * Issue SCMI command.
@@ -333,6 +346,14 @@ void css_scp_system_off(int state)
 			state, ret);
 		panic();
 	}
+#if CSS_SYSTEM_RESET_WAIT_FOR_CPU_OFF
+	if (state == SCMI_SYS_PWR_COLD_RESET) {
+		for (;;) {
+			wfi();
+		}
+	}
+	psci_pwrdown_cpu_end_terminal();
+#endif
 }
 
 /*
