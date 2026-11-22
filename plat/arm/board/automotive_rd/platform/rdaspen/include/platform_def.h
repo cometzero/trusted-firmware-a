@@ -12,6 +12,7 @@
 
 #define ARM_RDASPEN_SOC_NAME			"Arm Zena CSS"
 
+#define PLAT_ARM_SHARED_RAM_SIZE		UL(0x2000)
 #define PLAT_ARM_TRUSTED_SRAM_BASE		UL(0x0)
 #define PLAT_ARM_TRUSTED_SRAM_SIZE		UL(0x00100000)
 
@@ -33,7 +34,7 @@
 #define PLAT_ARM_SYS_TIMCTL_BASE		UL(0x1A810000)
 #define PLAT_ARM_SYS_CNT_BASE_S			UL(0x1A820000)
 #define PLAT_ARM_SYS_CNT_BASE_NS		UL(0x1A830000)
-#define PLAT_ARM_NSTIMER_FRAME_ID		U(1)
+#define PLAT_ARM_NSTIMER_FRAME_ID		U(0)
 
 #include <plat/arm/common/arm_def.h>
 #include <plat/arm/css/common/css_def.h>
@@ -109,7 +110,7 @@
  * MHU for SCMI communication with SCP on Safety Island CL0
  * Offset to SI_MHU_REGION_BASE: 0x0008_0000.
  */
-#define PLAT_CSS_MHU_BASE			UL(0x400A0000)
+#define PLAT_CSS_MHU_BASE			UL(0x40080000)
 
 /* UART Related Constants */
 #define SOC_CSS_SEC_UART_BASE			UL(0x1A410000)
@@ -128,8 +129,8 @@
 #define PLAT_PHY_ADDR_SPACE_SIZE		SZ_256T
 #define PLAT_VIRT_ADDR_SPACE_SIZE		SZ_256T
 
-#define PLAT_ARM_GICD_BASE			UL(0x20000000)
-#define PLAT_ARM_GICR_BASE			UL(0x200C0000)
+#define PLAT_ARM_GICD_BASE			UL(0x20800000)
+#define PLAT_ARM_GICR_BASE			UL(0x20880000)
 #define PLAT_ARM_G1S_IRQ_PROPS(grp)		CSS_G1S_IRQ_PROPS(grp)
 #define PLAT_ARM_G0_IRQ_PROPS(grp)		ARM_G0_IRQ_PROPS(grp)
 
@@ -200,7 +201,7 @@
 							MT_SECURE)
 
 /* Trusted OS Config region */
-#define PLAT_TOS_FW_CONFIG_BASE		UL(0x1800)
+#define PLAT_TOS_FW_CONFIG_BASE		UL(0x2800)
 #define PLAT_TOS_FW_CONFIG_SIZE		UL(0x1000)
 
 /* SPMC region */
