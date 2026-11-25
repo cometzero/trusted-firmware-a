@@ -32,6 +32,10 @@
 #define PLAT_ARM_SYS_CNTREAD_BASE		UL(0x40010000)
 /* SI MHU regions 6MB in total */
 #define SI_MHU_REGION_BASE			UL(0x40020000)
+#define MHU_V3_TX_RX_FRAME_SIZE			UL(0x30000)
+#define AP_SI_NON_SECURE_MHU_V3_TX_BASE		SI_MHU_REGION_BASE
+#define AP_SI_NON_SECURE_MHU_V3_RX_BASE		(SI_MHU_REGION_BASE + \
+						 MHU_V3_TX_RX_FRAME_SIZE)
 /* AP MHU regions 768KB in total */
 #define RDASPEN_CSS_AP_RSE_SECURE_MHU_BASE	UL(0x40680000)
 
@@ -145,6 +149,10 @@
 
 /* Virtual address used by dynamic mem_protect for chunk_base */
 #define PLAT_ARM_MEM_PROTEC_VA_FRAME		UL(0xC0000000)
+
+/* Non-secure SCMI mailbox shared with the AP OS. */
+#define PLAT_ARM_MHU_NS_SHARED_SRAM_BASE	UL(0x180000)
+#define PLAT_ARM_MHU_NS_SHARED_SRAM_SIZE	UL(0x1000)
 
 /* SCMI Related Constants */
 #define PLAT_ARM_SCMI_CHANNEL_COUNT		U(1)

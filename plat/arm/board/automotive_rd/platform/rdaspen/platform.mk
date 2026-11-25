@@ -143,6 +143,12 @@ endif
 # the css_scp_system_off() use forceful flag by default
 $(eval $(call add_define_val,CSS_SCP_SYSTEM_OFF_GRACEFUL,1))
 
+# CFG2 adds the SI CL1 remoteproc and its mailbox and shared memory.
+RD_ASPEN_VARIANT ?= cfg1
+ifeq ($(RD_ASPEN_VARIANT),cfg2)
+$(eval $(call add_define,RD_ASPEN_VARIANT_CFG2))
+endif
+
 ifdef PLATFORM_CORE_COUNT
 # Pass PLATFORM_CORE_COUNT to the build system.
 $(eval $(call add_define,PLATFORM_CORE_COUNT))
