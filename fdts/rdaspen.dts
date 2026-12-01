@@ -21,6 +21,16 @@
 };
 
 &soc {
+#ifdef RD_ASPEN_QEMU_AP_UFS
+	ufs@9000000 {
+		compatible = "qemu,ufs-hci";
+		reg = <0x0 0x09000000 0x0 0x2000>;
+		interrupts = <GIC_SPI 284 IRQ_TYPE_LEVEL_HIGH>;
+		lanes-per-direction = <1>;
+		dma-coherent;
+	};
+#endif
+
 	rtc@300d0000 {
 		compatible = "arm,pl031", "arm,primecell";
 		reg = <0x0 0x300d0000 0x0 0x10000>;

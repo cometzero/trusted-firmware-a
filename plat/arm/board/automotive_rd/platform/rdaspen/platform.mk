@@ -149,6 +149,12 @@ ifeq ($(RD_ASPEN_VARIANT),cfg2)
 $(eval $(call add_define,RD_ASPEN_VARIANT_CFG2))
 endif
 
+RD_ASPEN_QEMU_AP_UFS ?= 0
+$(eval $(call assert_boolean,RD_ASPEN_QEMU_AP_UFS))
+ifeq ($(RD_ASPEN_QEMU_AP_UFS),1)
+DTC_CPPFLAGS += -DRD_ASPEN_QEMU_AP_UFS
+endif
+
 ifdef PLATFORM_CORE_COUNT
 # Pass PLATFORM_CORE_COUNT to the build system.
 $(eval $(call add_define,PLATFORM_CORE_COUNT))
