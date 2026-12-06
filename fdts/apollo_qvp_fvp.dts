@@ -84,3 +84,9 @@
 		interrupts = <GIC_SPI 263 IRQ_TYPE_LEVEL_HIGH>;
 	};
 };
+
+&scmi {
+	protocol@1b {
+		reg = <0x1b>;
+	};
+};

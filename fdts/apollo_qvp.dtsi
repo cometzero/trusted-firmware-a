@@ -317,7 +317,7 @@
 	};
 
 	firmware {
-		scmi {
+		scmi: scmi {
 			compatible = "arm,scmi";
 			mbox-names = "tx", "rx";
 			mboxes = <&mbox_db_tx 0 0 0 &mbox_db_rx 0 0 0 &mbox_db_rx 0 0 2>;
