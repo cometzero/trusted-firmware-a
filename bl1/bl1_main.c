@@ -122,6 +122,10 @@ void __no_pauth bl1_main(void)
 	/* Initialize the measured boot */
 	bl1_plat_mboot_init();
 
+	if (is_feat_crypto_supported()) {
+		disable_fpregs_traps_el3();
+	}
+
 	/* Perform platform setup in BL1. */
 	bl1_platform_setup();
 
@@ -144,6 +148,10 @@ void __no_pauth bl1_main(void)
 #endif
 	} else {
 		NOTICE("BL1-FWU: *******FWU Process Started*******\n");
+	}
+
+	if (is_feat_crypto_supported()) {
+		enable_fpregs_traps_el3();
 	}
 
 	/* Teardown the measured boot driver */

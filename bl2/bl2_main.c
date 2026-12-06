@@ -6,6 +6,7 @@
 
 #include <assert.h>
 
+#include <arch.h>
 #include <arch_helpers.h>
 #include <arch_features.h>
 #include <bl1/bl1.h>
@@ -91,6 +92,12 @@ void __no_pauth bl2_main(u_register_t arg0, u_register_t arg1, u_register_t arg2
 	/* Initialize the Measured Boot backend */
 	bl2_plat_mboot_init();
 
+	if (is_feat_crypto_supported()) {
+#if BL2_RUNS_AT_EL3
+		disable_fpregs_traps_el3();
+#endif
+	}
+
 	/* Initialize boot source */
 	bl2_plat_preload_setup();
 
@@ -101,9 +108,16 @@ void __no_pauth bl2_main(u_register_t arg0, u_register_t arg1, u_register_t arg2
 	/* Load the subsequent bootloader images. */
 	next_bl_ep_info = bl2_load_images();
 
+	if (is_feat_crypto_supported()) {
+#if BL2_RUNS_AT_EL3
+		enable_fpregs_traps_el3();
+#endif
+	}
+
 #if ENABLE_RUNTIME_INSTRUMENTATION
 	PMF_CAPTURE_TIMESTAMP(bl_svc, BL2_AUTH_END, PMF_CACHE_MAINT);
 #endif
+
 
 	/* Teardown the Measured Boot backend */
 	bl2_plat_mboot_finish();

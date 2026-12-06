@@ -511,6 +511,7 @@ feat_sctlr2_not_supported\@:
 	 *  available.
 	 *
 	 * CPTR_EL3.EZ: Set to one so that accesses to ZCR_EL3 do not trap
+	 * CPTR_EL3.TFP: Set to one so that accesses to SIMD trap
 	 * CPTR_EL3.ESM: Set to one so that SME related registers don't trap
 	 *
 	 * PSTATE.DIT: Set to one to enable the Data Independent Timing (DIT)
@@ -535,6 +536,7 @@ feat_sctlr2_not_supported\@:
 
 		mrs	x15, cptr_el3
 		orr	x15, x15, #CPTR_EZ_BIT
+		orr	x15, x15, #TFP_BIT
 		orr	x15, x15, #ESM_BIT
 		msr	cptr_el3, x15
 

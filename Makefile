@@ -704,6 +704,8 @@ $(eval $(call assert_numerics,\
 	ENABLE_FEAT_CPA2 \
 	ENABLE_FEAT_CSV2_2 \
 	ENABLE_FEAT_CSV2_3 \
+	ENABLE_FEAT_CRYPTO \
+	ENABLE_FEAT_CRYPTO_SHA3 \
 	ENABLE_FEAT_DEBUGV8P9 \
 	ENABLE_FEAT_DIT \
 	ENABLE_FEAT_ECV \
@@ -797,6 +799,8 @@ $(eval $(call add_defines,\
 	AMU_RESTRICT_COUNTERS \
 	ENABLE_ASSERTIONS \
 	ENABLE_BTI \
+	ENABLE_FEAT_CRYPTO \
+	ENABLE_FEAT_CRYPTO_SHA3 \
 	ENABLE_FEAT_DEBUGV8P9 \
 	ENABLE_FEAT_IDTE3 \
 	ENABLE_FEAT_MPAM \
@@ -820,11 +824,11 @@ $(eval $(call add_defines,\
 	FFH_SUPPORT \
 	ENCRYPT_BL31 \
 	ENCRYPT_BL32 \
+	ENCRYPT_BL33 \
 	ERROR_DEPRECATED \
 	FAULT_INJECTION_SUPPORT \
 	GICV2_G0_FOR_EL3 \
 	HANDLE_EA_EL3_FIRST_NS \
-	ENCRYPT_BL33 \
 	HW_ASSISTED_COHERENCY \
 	LOG_LEVEL \
 	MEASURED_BOOT \
@@ -1084,15 +1088,15 @@ endif #(NEED_RMM)
 
 # Add the BL33 image if required by the platform
 ifeq (${NEED_BL33},yes)
-$(eval $(call TOOL_ADD_IMG,bl33,--nt-fw))
-endif #(NEED_BL33)
-
-ifeq (${NEED_BL2U},yes)
 ifneq (${DECRYPTION_SUPPORT},none)
 $(eval $(call TOOL_ADD_IMG,bl33,--nt-fw,,$(ENCRYPT_BL33)))
 else
-$(if ${BL2U}, $(eval $(call TOOL_ADD_IMG,bl2u,--ap-fwu-cfg,FWU_)),\
+$(eval $(call TOOL_ADD_IMG,bl33,--nt-fw))
 endif #(DECRYPTION_SUPPORT)
+endif #(NEED_BL33)
+
+ifeq (${NEED_BL2U},yes)
+$(if ${BL2U}, $(eval $(call TOOL_ADD_IMG,bl2u,--ap-fwu-cfg,FWU_)),\
 	$(eval $(call MAKE_BL,bl2u,ap-fwu-cfg,FWU_)))
 endif #(NEED_BL2U)
 

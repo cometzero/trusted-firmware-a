@@ -1,5 +1,5 @@
 #
-# Copyright (c) 2016-2025, Arm Limited. All rights reserved.
+# Copyright (c) 2016-2026, Arm Limited. All rights reserved.
 #
 # SPDX-License-Identifier: BSD-3-Clause
 #
@@ -85,6 +85,14 @@ DISABLE_BIN_GENERATION		:= 0
 # development platforms.
 DYN_DISABLE_AUTH		:= 0
 
+# Enable the SIMD crypto extension feature. The flags suppose to be in
+# arch_features.mk but since mbedtls_common.mk is included before arch_features.mk,
+# so this flag has to be defined here.
+ENABLE_FEAT_CRYPTO		:= 0
+
+# Enable the SIMD SHA3 crypto extension feature.
+ENABLE_FEAT_CRYPTO_SHA3		:= 0
+
 # Enable the Maximum Power Mitigation Mechanism on supporting cores.
 ENABLE_MPMM			:= 0
 
@@ -116,6 +124,9 @@ ENCRYPT_BL31			:= 0
 # By default BL32 encryption disabled
 ENCRYPT_BL32			:= 0
 
+# By default BL33 encryption disabled
+ENCRYPT_BL33			:= 0
+
 # Default dummy firmware encryption key
 ENC_KEY	:= 1234567890abcdef1234567890abcdef1234567890abcdef1234567890abcdef
 
@@ -124,9 +135,6 @@ ENC_NONCE			:= 1234567890abcdef12345678
 
 # Build flag to treat usage of deprecated platform and framework APIs as error.
 ERROR_DEPRECATED		:= 0
-# By default BL33 encryption disabled
-ENCRYPT_BL33			:= 0
-
 
 # Fault injection support
 FAULT_INJECTION_SUPPORT		:= 0
