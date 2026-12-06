@@ -189,6 +189,10 @@ PLAT_BL_COMMON_SOURCES	:= $(filter-out						\
 			     plat/arm/board/common/${ARCH}/board_arm_helpers.S, \
 			     $(PLAT_BL_COMMON_SOURCES))
 
+APOLLO_QVP_LEGACY_FATAL_WDOG	?= 0
+$(eval $(call assert_boolean,APOLLO_QVP_LEGACY_FATAL_WDOG))
+$(eval $(call add_define,APOLLO_QVP_LEGACY_FATAL_WDOG))
+
 # Include Measured Boot makefile and source
 ifeq (${MEASURED_BOOT},1)
 	MEASURED_BOOT_MK	:= drivers/measured_boot/rse/rse_measured_boot.mk
