@@ -43,6 +43,10 @@ int dpe_measure_and_record(struct dpe_metadata *metadata,
 int dpe_set_signer_id(struct dpe_metadata *metadata,
 		      const void *pk_oid, const void *pk_ptr, size_t pk_len);
 
+int bcc_get_handover_blob(int ctx_handle, uint8_t *handover_blob_buf,
+			  size_t handover_blob_buf_size,
+			  size_t *handover_blob_actual_size);
+
 /* Child components inherit their first valid context handle from their parents.
  * How to share context handle is platform specific.
  */

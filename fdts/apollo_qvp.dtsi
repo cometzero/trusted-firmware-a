@@ -86,6 +86,14 @@
 		#address-cells = <2>;
 		#size-cells = <2>;
 		ranges;
+#if DICE_PROTECTION_ENVIRONMENT
+		dice_handover: open-dice@80008000 {
+			compatible = "google,open-dice";
+			reg = <0x0 APOLLO_QVP_BCC_HANDOVER_BASE 0x0 APOLLO_QVP_BCC_HANDOVER_SIZE>;
+			no-map;
+		};
+#endif
+
 		ras_buffer: cper@ffa00000 {
 			reg = <0x0 0xffa00000 0x0 0x00100000>;
 			no-map;

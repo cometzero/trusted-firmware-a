@@ -193,14 +193,25 @@ APOLLO_QVP_LEGACY_FATAL_WDOG	?= 0
 $(eval $(call assert_boolean,APOLLO_QVP_LEGACY_FATAL_WDOG))
 $(eval $(call add_define,APOLLO_QVP_LEGACY_FATAL_WDOG))
 
-# Include Measured Boot makefile and source
+# Use the AP secure mailbox to the RSE attestation service selected for this build.
 ifeq (${MEASURED_BOOT},1)
+ifeq (${DICE_PROTECTION_ENVIRONMENT},1)
+	include drivers/measured_boot/rse/qcbor.mk
+	include drivers/measured_boot/rse/dice_prot_env.mk
+	BL2_SOURCES		+= ${QCBOR_SOURCES} ${DPE_SOURCES} \
+				   lib/psa/dice_protection_environment.c \
+				   ${APOLLO_QVP_BASE}/dpe/apollo_qvp_bl2_dpe.c \
+				   ${APOLLO_QVP_BASE}/dpe/apollo_qvp_common_dpe.c \
+				   ${APOLLO_QVP_BASE}/dpe/apollo_qvp_bl2_bcc.c
+	PLAT_INCLUDES		+= -I${QCBOR_INCLUDES} -Iinclude/lib/dice
+else
 	MEASURED_BOOT_MK	:= drivers/measured_boot/rse/rse_measured_boot.mk
 	include ${MEASURED_BOOT_MK}
 	MEASURED_BOOT_SOURCES	+= lib/psa/measured_boot.c
-	ENABLE_RSE_COMMS_BL2	:= 1
 	BL2_SOURCES		+= ${MEASURED_BOOT_SOURCES}
 	PLAT_BL_COMMON_SOURCES	+= ${APOLLO_QVP_BASE}/apollo_qvp_measured_boot.c
+endif
+	ENABLE_RSE_COMMS_BL2	:= 1
 	BL2_SOURCES		+= drivers/arm/css/sds/sds.c
 endif
 
